@@ -1,0 +1,172 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStyle(style) {
+      return style is string && style in ['LITERARY', 'ACADEMIC', 'STORYTELLING'];
+    }
+
+    function isValidBook(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.author is string && data.author.size() <= 120 &&
+             data.sourceLanguage is string && data.sourceLanguage.size() >= 1 && data.sourceLanguage.size() <= 40 &&
+             data.totalPages is int && data.totalPages >= 1 && data.totalPages <= 1000 &&
+             data.translatedPagesCount is int && data.translatedPagesCount >= 0 && data.translatedPagesCount <= data.totalPages &&
+             isValidStyle(data.translationStyle) &&
+             data.hasLocalPdf is bool &&
+             data.sampleBook is bool;
+    }
+
+    function isValidBookPage(data, userId, bookId) {
+      return data.userId is string && data.userId == userId &&
+             data.bookId is string && data.bookId == bookId &&
+             data.pageNumber is int && data.pageNumber >= 1 && data.pageNumber <= 1000 &&
+             data.chapterTitle is string && data.chapterTitle.size() <= 160 &&
+             data.originalText is string && data.originalText.size() <= 25000 &&
+             data.translatedSomaliText is string && data.translatedSomaliText.size() <= 40000 &&
+             data.meaningNotes is string && data.meaningNotes.size() <= 10000 &&
+             data.translated is bool;
+    }
+
+    function isValidGlossaryTerm(data, userId, bookId) {
+      return data.userId is string && data.userId == userId &&
+             data.bookId is string && data.bookId == bookId &&
+             data.sourceTerm is string && data.sourceTerm.size() >= 1 && data.sourceTerm.size() <= 120 &&
+             data.somaliEquivalent is string && data.somaliEquivalent.size() >= 1 && data.somaliEquivalent.size() <= 200 &&
+             data.contextNote is string && data.contextNote.size() <= 500;
+    }
+
+    match /users/{userId}/books/{bookId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(bookId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(bookId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'author', 'sourceLanguage',
+                         'totalPages', 'translatedPagesCount', 'translationStyle',
+                         'hasLocalPdf', 'sampleBook', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'author', 'sourceLanguage',
+                         'totalPages', 'translatedPagesCount', 'translationStyle',
+                         'hasLocalPdf', 'sampleBook', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidBook(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(bookId) &&
+                       isValidBook(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['translationStyle', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['translatedPagesCount', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'author', 'sourceLanguage', 'translationStyle', 'updatedAt'])
+                       );
+
+      match /pages/{pageId} {
+        allow list: if isOwner(userId) && isValidId(bookId);
+        allow get, delete: if isOwner(userId) && isValidId(bookId) && isValidId(pageId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(bookId) &&
+                         isValidId(pageId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'bookId', 'pageNumber', 'chapterTitle',
+                           'originalText', 'translatedSomaliText', 'meaningNotes',
+                           'translated', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'bookId', 'pageNumber', 'chapterTitle',
+                           'originalText', 'translatedSomaliText', 'meaningNotes',
+                           'translated', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidBookPage(incoming(), userId, bookId) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/books/$(bookId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(bookId) &&
+                         isValidId(pageId) &&
+                         isValidBookPage(incoming(), userId, bookId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().bookId == existing().bookId &&
+                         incoming().pageNumber == existing().pageNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'translatedSomaliText', 'meaningNotes', 'translated', 'updatedAt'
+                           ]) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'originalText', 'translatedSomaliText', 'meaningNotes', 'translated', 'updatedAt'
+                           ])
+                         );
+      }
+
+      match /glossary/{termId} {
+        allow list: if isOwner(userId) && isValidId(bookId);
+        allow get, delete: if isOwner(userId) && isValidId(bookId) && isValidId(termId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(bookId) &&
+                         isValidId(termId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'bookId', 'sourceTerm', 'somaliEquivalent',
+                           'contextNote', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'bookId', 'sourceTerm', 'somaliEquivalent',
+                           'contextNote', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidGlossaryTerm(incoming(), userId, bookId) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/books/$(bookId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(bookId) &&
+                         isValidId(termId) &&
+                         isValidGlossaryTerm(incoming(), userId, bookId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().bookId == existing().bookId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'sourceTerm', 'somaliEquivalent', 'contextNote', 'updatedAt'
+                         ]);
+      }
+    }
+  }
+}

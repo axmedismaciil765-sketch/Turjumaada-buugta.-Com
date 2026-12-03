@@ -1,0 +1,105 @@
+{
+  "entities": {
+    "BookDoc": {
+      "title": "BookDoc",
+      "description": "Metadata and translation progress for a user's book (up to 1000 pages).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Book title." },
+        "author": { "type": "string", "description": "Book author." },
+        "sourceLanguage": { "type": "string", "description": "Source language of the book." },
+        "totalPages": { "type": "integer", "description": "Total page count." },
+        "translatedPagesCount": { "type": "integer", "description": "Count of translated pages." },
+        "translationStyle": {
+          "type": "string",
+          "enum": ["LITERARY", "ACADEMIC", "STORYTELLING"],
+          "description": "Somali translation register."
+        },
+        "hasLocalPdf": { "type": "boolean", "description": "Whether a local PDF file is associated on device." },
+        "sampleBook": { "type": "boolean", "description": "Whether this is the starter 52-page showcase book." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "userId",
+        "title",
+        "author",
+        "sourceLanguage",
+        "totalPages",
+        "translatedPagesCount",
+        "translationStyle",
+        "hasLocalPdf",
+        "sampleBook",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BookPageDoc": {
+      "title": "BookPageDoc",
+      "description": "A single page of a book with original text, Somali translation, and meaning notes.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "bookId": { "type": "string", "description": "Parent book document ID." },
+        "pageNumber": { "type": "integer", "description": "1-based page number." },
+        "chapterTitle": { "type": "string", "description": "Chapter or section label." },
+        "originalText": { "type": "string", "description": "Source text for this page." },
+        "translatedSomaliText": { "type": "string", "description": "Meaning-preserving Somali translation." },
+        "meaningNotes": { "type": "string", "description": "Notes explaining idioms and nuances preserved." },
+        "translated": { "type": "boolean", "description": "Whether this page has been translated." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "userId",
+        "bookId",
+        "pageNumber",
+        "chapterTitle",
+        "originalText",
+        "translatedSomaliText",
+        "meaningNotes",
+        "translated",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GlossaryTermDoc": {
+      "title": "GlossaryTermDoc",
+      "description": "Book-specific terminology mapping for consistent Somali translation across all pages.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "bookId": { "type": "string", "description": "Parent book document ID." },
+        "sourceTerm": { "type": "string", "description": "Original source term." },
+        "somaliEquivalent": { "type": "string", "description": "Agreed Somali equivalent." },
+        "contextNote": { "type": "string", "description": "Usage or cultural nuance note." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "userId",
+        "bookId",
+        "sourceTerm",
+        "somaliEquivalent",
+        "contextNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/books/{bookId}": {
+      "schema": { "$ref": "#/entities/BookDoc" },
+      "description": "Books owned by the authenticated user."
+    },
+    "/users/{userId}/books/{bookId}/pages/{pageId}": {
+      "schema": { "$ref": "#/entities/BookPageDoc" },
+      "description": "Paginated pages for a book owned by the authenticated user."
+    },
+    "/users/{userId}/books/{bookId}/glossary/{termId}": {
+      "schema": { "$ref": "#/entities/GlossaryTermDoc" },
+      "description": "Glossary consistency terms for a book owned by the authenticated user."
+    }
+  }
+}

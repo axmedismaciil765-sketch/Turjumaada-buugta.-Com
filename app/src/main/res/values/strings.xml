@@ -1,0 +1,37 @@
+<resources>
+    <string name="app_name">Turjumaan Buug</string>
+    <string name="app_subtitle">Turjumaadda Buugaagta Af-Soomaali Hufan</string>
+
+    <string name="nav_library">Maktabadda</string>
+    <string name="nav_reader">Turjumaan</string>
+    <string name="nav_website">Website</string>
+    <string name="nav_glossary">Qaamuus</string>
+
+    <string name="sign_in_title">Ku Soo Dhawoow Turjumaan Buug</string>
+    <string name="sign_in_subtitle">Soo gal akoonkaaga Google si aad buugaagtaada 52 bog ah iyo turjumaadda Af-Soomaaliga ugu kaydiso daruuraha (Cloud) ugana adeegsato Gemini AI.</string>
+    <string name="sign_in_google_btn">Ku soo gal Google</string>
+    <string name="sign_out_btn">Ka bax</string>
+
+    <string name="import_pdf_btn">Soo Geli PDF / TXT</string>
+    <string name="paste_book_btn">Ku Dheji Qoraal</string>
+    <string name="translate_page_btn">Turjun Boggan</string>
+    <string name="translate_batch_btn">Turjun 5 Bog</string>
+    <string name="polish_page_btn">Qurxi (AI)</string>
+    <string name="polish_batch_btn">Qurxi 5 Bog</string>
+    <string name="save_edits_btn">Kaydi Saxitaanka</string>
+    <string name="export_book_btn">Dhoofi TXT</string>
+    <string name="download_website_btn">Soo Degso Web App (.HTML)</string>
+    <string name="open_browser_btn">Ku Fur Browser</string>
+    <string name="share_website_btn">Wadaag Web App</string>
+    <string name="open_web_app_btn">Fur Sida Web App</string>
+    <string name="fullscreen_web_app">Shaashad Buuxda</string>
+    <string name="exit_fullscreen_web_app">Yaree</string>
+
+    <string name="cd_library_hero">Maktabadda buugaagta iyo qoraalka Af-Soomaaliga</string>
+    <string name="cd_empty_library">Maktabadda buugaagta oo madhan</string>
+    <string name="cd_prev_page">Boggii hore</string>
+    <string name="cd_next_page">Bogga xiga</string>
+    <string name="cd_delete_book">Tirtir buugga</string>
+    <string name="cd_add_term">Ku dar erey cusub qaamuuska</string>
+    <string name="cd_sign_out">Ka bax akoonka</string>
+</resources>
